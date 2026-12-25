@@ -7,7 +7,13 @@
 
 ### Security
 - `fast-xml-parser` 4 → 5.12, `express`와 하위 의존성(`body-parser`, `proxy-addr`, `qs`)을 취약점이 고쳐진 버전으로 갱신 (`npm audit` 4건 → 0건)
-- 자체 테스트에 PSIS XML 응답 파싱 검사 추가
+- 테스트에 PSIS XML 응답 파싱 검사 추가
+- `X-Forwarded-For`를 바꿔 IP별 요청 제한을 우회할 수 있던 문제 수정. 이제 `TRUST_PROXY`(기본 `loopback`)에 적은 프록시의 전달 헤더만 신뢰
+- `psis_raw_request`가 알려진 PSIS 파라미터만 전달하도록 제한
+
+### Changed
+- 다른 호스트의 프록시(Docker 네트워크, Fly.io, Render 등) 뒤에서 운영하면 `TRUST_PROXY`에 그 프록시의 IP/CIDR를 지정해야 함. 지정하지 않으면 모든 사용자가 프록시 IP 하나로 묶여 제한됨
+- 수목·병해충 판정과 도구 정의를 모듈로 분리하고 테스트를 `test/`로 이동
 
 ## [1.9.0] - 2026-06-12
 

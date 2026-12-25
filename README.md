@@ -414,10 +414,10 @@ Ubuntu VPS
 → ChatGPT 새 앱: https://도메인/mcp?psisApiKey=사용자키
 ```
 
-Nginx 설정에서는 query string이 access log에 남지 않도록 주의해야 합니다. 상세 예시는 다음 문서를 참고합니다.
+Nginx 설정에서는 query string이 access log에 남지 않도록 주의해야 합니다. 운영 요점은 다음 문서의 3.2절을 참고합니다.
 
 ```text
-docs/NGINX_VPS.md
+docs/LANDSCAPEPSIS_DOCS_CHRONOLOGICAL.md
 ```
 
 레포에 포함된 배포 설정 파일은 모두 **셀프호스팅용 예시 템플릿**입니다. 원하는 방식 하나만 골라 쓰면 됩니다.
@@ -427,7 +427,6 @@ docs/NGINX_VPS.md
 | `docker-compose.yml` | Docker 셀프호스팅 | |
 | `fly.toml` | Fly.io 배포 | `app` 이름을 자신의 고유 이름으로 변경 필요 |
 | `render.yaml` | Render 배포 | |
-| `docs/NGINX_VPS.md` | VPS + Nginx + PM2 직접 운영 | |
 
 ---
 
@@ -440,6 +439,7 @@ REQUEST_TIMEOUT_MS=15000
 CACHE_ENABLED=true
 CACHE_TTL_MS=21600000
 CACHE_MAX_ENTRIES=1000
+TRUST_PROXY=loopback
 RATE_LIMIT_ENABLED=true
 RATE_LIMIT_WINDOW_MS=60000
 RATE_LIMIT_MAX_PER_IP=60
@@ -456,6 +456,7 @@ PSIS_HTTP_CLIENT=fetch-first
 
 | 설정 | 기본값 | 설명 |
 |---|---:|---|
+| `TRUST_PROXY` | loopback | 전달 헤더를 신뢰할 reverse proxy의 IP/CIDR 목록. 직접 접속만 받으면 `false` |
 | `RATE_LIMIT_MAX_PER_IP` | 60 | IP별 1분 요청 제한 |
 | `RATE_LIMIT_MAX_PER_KEY` | 60 | API 키별 1분 요청 제한 |
 | `CACHE_TTL_MS` | 21600000 | 동일 PSIS 검색 결과 6시간 캐시 |
@@ -465,6 +466,13 @@ PSIS_HTTP_CLIENT=fetch-first
 | `SAFE_ACCESS_LOG` | true | access log에서 query string/API 키 제외 |
 | `MCP_PUBLIC_TOOLS` | fit-only | ChatGPT에는 단일 판정 도구만 노출 |
 | `PSIS_HTTP_CLIENT` | fetch-first | fetch 실패 시 Node http fallback 사용 가능 |
+
+IP별 요청 제한에는 Express가 신뢰 프록시 경계에 따라 계산한 `req.ip`를 사용합니다.
+기본값은 같은 호스트의 Nginx 같은 loopback 프록시만 신뢰합니다. 다른 호스트의
+프록시를 사용하면 `TRUST_PROXY=192.0.2.10,2001:db8::/64`처럼 실제 프록시의
+IP/CIDR만 지정하세요. 프록시는 클라이언트가 보낸 `X-Forwarded-For`를 덮어쓰거나
+실제 연결 IP를 오른쪽에 추가해야 합니다. `true`와 hop count는 지원하지 않습니다.
+설정 근거는 [Express behind proxies](https://expressjs.com/en/guide/behind-proxies.html)를 참고하세요.
 
 ---
 
@@ -487,11 +495,26 @@ MCP_PUBLIC_TOOLS=all
 - `check_landscape_pesticide_fit`: 제품명·수종·병해충 기준 적합성 판정
 - `psis_raw_request`: 고급 사용자용 원시 PSIS 요청
 
+`psis_raw_request`는 `registration` 또는 `cancelled` endpoint만 허용하며, 전달 파라미터도 PSIS 검색·상세조회에 쓰는 알려진 키만 사용합니다. 알 수 없는 파라미터는 upstream 요청 전에 버립니다.
+
 일반 사용자에게는 전체 도구 노출보다 `fit-only` 구성을 권장합니다.
 
 ---
 
-## 14. API 키와 보안 주의
+## 14. 비공개 운영 파일 주의
+
+다음 파일은 운영자 로컬 확장 또는 관리자 화면 용도이며 공개 저장소에 추적하지 않습니다.
+
+- `OPERATOR.md`
+- `public/`
+- `src/local.js`
+- `src/metrics.js`
+
+새 clone 환경에서는 `.git/info/exclude`가 자동 복사되지 않으므로 `.gitignore`와 CI guard가 함께 private 운영 파일 추적을 차단합니다.
+
+---
+
+## 15. API 키와 보안 주의
 
 URL query 방식은 사용이 쉽지만, API 키가 브라우저 기록, 프록시 로그, 웹서버 access log에 남을 수 있습니다. 클라이언트가 지원한다면 `apikey` HTTP 헤더 방식이 로그 노출 위험이 더 적습니다.
 
@@ -507,7 +530,7 @@ URL query 방식은 사용이 쉽지만, API 키가 브라우저 기록, 프록�
 
 ---
 
-## 15. 이 MCP가 하지 않는 일
+## 16. 이 MCP가 하지 않는 일
 
 이 MCP는 다음을 대신하지 않습니다.
 
@@ -522,7 +545,7 @@ URL query 방식은 사용이 쉽지만, API 키가 브라우저 기록, 프록�
 
 ---
 
-## 16. 면책 조항
+## 17. 면책 조항
 
 이 MCP의 판정 결과는 농촌진흥청 농약안전정보시스템(PSIS) 공개 데이터 기반의 참고 정보입니다.
 
@@ -530,7 +553,7 @@ URL query 방식은 사용이 쉽지만, API 키가 브라우저 기록, 프록�
 
 ---
 
-## 17. 데이터 출처
+## 18. 데이터 출처
 
 본 MCP는 농촌진흥청 농약안전정보시스템(PSIS) 공개 OpenAPI 데이터를 사용합니다.
 
