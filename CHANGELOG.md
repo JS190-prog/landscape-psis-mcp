@@ -3,6 +3,12 @@
 이 프로젝트의 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 
+## [Unreleased]
+
+### Security
+- `fast-xml-parser` 4 → 5.12, `express`와 하위 의존성(`body-parser`, `proxy-addr`, `qs`)을 취약점이 고쳐진 버전으로 갱신 (`npm audit` 4건 → 0건)
+- 자체 테스트에 PSIS XML 응답 파싱 검사 추가
+
 ## [1.9.0] - 2026-06-12
 
 ### Added
