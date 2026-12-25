@@ -3,6 +3,7 @@ import http from "node:http";
 import { handleJsonRpc } from "./mcp.js";
 import { normalizeLandscapeTerms, evaluateFit, buildCandidateResult, flattenPsisRecords } from "./landscape.js";
 import { requestTextWithFallback } from "./httpClient.js";
+import { rawPsisRequest } from "./psisClient.js";
 
 const init = await handleJsonRpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
 assert.equal(init.result.serverInfo.name, "landscape-psis-mcp");
@@ -52,7 +53,17 @@ const noProductFit = evaluateFit({
 });
 assert.notEqual(noProductFit.status, "부적합");
 
+const psisXml = `<?xml version="1.0" encoding="UTF-8"?>
+<service><totalCount>2</totalCount><list>
+<item><cropName><![CDATA[소나무]]></cropName><dilutUnit> 2000배 </dilutUnit><useNum>003</useNum></item>
+<item><cropName>은행 &amp; 잣</cropName><useNum/></item>
+</list></service>`;
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith("/psis")) {
+    res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
+    res.end(psisXml);
+    return;
+  }
   res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("local-http-ok");
 });
@@ -62,6 +73,13 @@ try {
   const httpResult = await requestTextWithFallback(new URL(`http://127.0.0.1:${port}/test`), { mode: "node", timeoutMs: 3000 });
   assert.equal(httpResult.transport, "node-http");
   assert.equal(httpResult.rawText, "local-http-ok");
+
+  const psis = await rawPsisRequest({ psisApiUrl: `http://127.0.0.1:${port}/psis`, psisApiKey: "test", params: { serviceCode: "SVC01" } });
+  assert.equal(psis.ok, true);
+  const rows = flattenPsisRecords(psis.items);
+  assert.deepEqual(rows.map((row) => row.cropName), ["소나무", "은행 & 잣"]);
+  assert.equal(rows[0].dilutUnit, "2000배");
+  assert.equal(rows[0].useNum, "003");
 } finally {
   await new Promise((resolve) => server.close(resolve));
 }
